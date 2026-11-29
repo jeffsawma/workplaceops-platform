@@ -93,9 +93,15 @@ public class RuleEvaluator
             ? RuleApplicability.Applicable
             : RuleApplicability.NotApplicable;
 
+#pragma warning disable
         string overallExplanation = failedCount == 0
-            ? $"The rule applies because all {conditionResults.Count} conditions matched."
-            : $"The rule does not apply because {failedCount} of {conditionResults.Count} conditions failed.";
+            ? conditionResults.Count == 1
+                ? "The rule applies because the condition matched."
+                : $"The rule applies because all {conditionResults.Count} conditions matched."
+            : conditionResults.Count == 1
+                ? "The rule does not apply because the condition failed."
+                : $"The rule does not apply because {failedCount} of {conditionResults.Count} conditions failed.";
+#pragma warning restore S3358
 
         return new RuleEvaluationResult(
             applicability,

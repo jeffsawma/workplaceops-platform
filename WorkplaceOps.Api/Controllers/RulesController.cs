@@ -74,6 +74,7 @@ public class RulesController : ControllerBase
         }
     }
 
+    // Basic applicability result
     // GET: api/rules/{ruleId}/evaluate/{businessId}
     [HttpGet("{ruleId:guid}/evaluate/{businessId:guid}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
@@ -93,6 +94,44 @@ public class RulesController : ControllerBase
                 ruleId,
                 businessId,
                 applicability = applicability.ToString()
+            });
+        }
+        catch (KeyNotFoundException exception)
+        {
+            return NotFound(new { message = exception.Message });
+        }
+    }
+
+    // Detailed evaluation explanations
+    // GET: api/rules/{ruleId}/explain/{businessId}
+    [HttpGet("{ruleId:guid}/explain/{businessId:guid}")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ExplainRuleForBusiness(
+        Guid ruleId,
+        Guid businessId)
+    {
+        try
+        {
+            var result = await _ruleService.ExplainRuleForBusinessAsync(
+                ruleId,
+                businessId);
+
+            return Ok(new
+            {
+                ruleId,
+                businessId,
+                applicability = result.Applicability.ToString(),
+                explanation = result.Explanation,
+                conditions = result.Conditions.Select(condition => new
+                {
+                    field = condition.Field.ToString(),
+                    @operator = condition.Operator.ToString(),
+                    actualValue = condition.ActualValue,
+                    expectedValue = condition.ExpectedValue,
+                    isSatisfied = condition.IsSatisfied,
+                    explanation = condition.Explanation
+                })
             });
         }
         catch (KeyNotFoundException exception)

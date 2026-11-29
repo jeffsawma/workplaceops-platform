@@ -74,6 +74,29 @@ public class RuleService
 
     }
 
+    public async Task<RuleEvaluationResult> ExplainRuleForBusinessAsync(
+        Guid ruleId,
+        Guid businessId)
+    {
+        var rule = await _ruleRepository.GetByIdAsync(ruleId);
+
+        if (rule is null)
+        {
+            throw new KeyNotFoundException("Rule not found.");
+        }
+
+        var business = await _businessRepository.GetByIdAsync(businessId);
+
+        if (business is null)
+        {
+            throw new KeyNotFoundException("Business not found.");
+        }
+
+        var profile = await _profileRepository.GetByBusinessIdAsync(businessId);
+
+        return _ruleEvaluator.EvaluateWithExplanation(rule, business, profile);
+    }
+
     public async Task<RuleCondition> AddConditionAsync(
         Guid ruleId,
         CreateRuleConditionRequest request)
