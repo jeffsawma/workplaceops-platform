@@ -81,6 +81,31 @@ namespace WorkplaceOps.Infrastructure.Migrations
                     b.ToTable("BusinessOperationalProfiles");
                 });
 
+            modelBuilder.Entity("WorkplaceOps.Domain.Events.BusinessEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("BusinessId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("EventData")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("EventType")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("OccurredAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BusinessId");
+
+                    b.ToTable("BusinessEvents");
+                });
+
             modelBuilder.Entity("WorkplaceOps.Domain.Rules.Rule", b =>
                 {
                     b.Property<Guid>("Id")
@@ -145,6 +170,17 @@ namespace WorkplaceOps.Infrastructure.Migrations
                     b.Navigation("Business");
                 });
 
+            modelBuilder.Entity("WorkplaceOps.Domain.Events.BusinessEvent", b =>
+                {
+                    b.HasOne("WorkplaceOps.Domain.Businesses.Business", "Business")
+                        .WithMany("BusinessEvents")
+                        .HasForeignKey("BusinessId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Business");
+                });
+
             modelBuilder.Entity("WorkplaceOps.Domain.Rules.RuleCondition", b =>
                 {
                     b.HasOne("WorkplaceOps.Domain.Rules.Rule", "Rule")
@@ -158,6 +194,8 @@ namespace WorkplaceOps.Infrastructure.Migrations
 
             modelBuilder.Entity("WorkplaceOps.Domain.Businesses.Business", b =>
                 {
+                    b.Navigation("BusinessEvents");
+
                     b.Navigation("OperationalProfile");
                 });
 
