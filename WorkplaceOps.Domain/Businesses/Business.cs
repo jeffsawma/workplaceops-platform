@@ -1,4 +1,6 @@
-﻿namespace WorkplaceOps.Domain.Businesses;
+﻿using WorkplaceOps.Domain.Events;
+
+namespace WorkplaceOps.Domain.Businesses;
 
 public class Business
 {
@@ -11,6 +13,7 @@ public class Business
 
     // Navigation relationships
     public BusinessOperationalProfile? OperationalProfile { get; set; } // one-to-one relationship
+    public ICollection<BusinessEvent> BusinessEvents { get; set; } = new List<BusinessEvent>();
 }
 
 // Business: identity/basic facts
