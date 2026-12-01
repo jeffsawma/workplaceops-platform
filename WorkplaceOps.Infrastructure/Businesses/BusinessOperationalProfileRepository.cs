@@ -2,6 +2,7 @@
 using WorkplaceOps.Application.Businesses;
 using WorkplaceOps.Domain.Businesses;
 using WorkplaceOps.Infrastructure.Persistence;
+using WorkplaceOps.Domain.Events;
 
 namespace WorkplaceOps.Infrastructure.Businesses;
 public class BusinessOperationalProfileRepository : IBusinessOperationalProfileRepository
@@ -24,6 +25,24 @@ public class BusinessOperationalProfileRepository : IBusinessOperationalProfileR
         return await _context.BusinessOperationalProfiles
             .AsNoTracking()
             .FirstOrDefaultAsync(businessOperationalProfile => businessOperationalProfile.BusinessId == businessId);
+    }
+
+    public async Task UpdateWithEventsAsync(
+    BusinessOperationalProfile profile,
+    IReadOnlyList<BusinessEvent> events)
+    {
+        _context.BusinessOperationalProfiles.Attach(profile);
+
+        var entry = _context.Entry(profile);
+
+        entry.Property(p => p.Industry).IsModified = true;
+        entry.Property(p => p.LocationCount).IsModified = true;
+        entry.Property(p => p.HasRemoteEmployees).IsModified = true;
+        entry.Property(p => p.HasUnionizedEmployees).IsModified = true;
+
+        await _context.BusinessEvents.AddRangeAsync(events);
+
+        await _context.SaveChangesAsync(); // Atomicity
     }
 }
 

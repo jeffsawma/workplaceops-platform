@@ -22,6 +22,9 @@ builder.Services.AddScoped<BusinessService>();
 builder.Services.AddScoped<IBusinessOperationalProfileRepository, BusinessOperationalProfileRepository>();
 builder.Services.AddScoped<BusinessOperationalProfileService>();
 
+builder.Services.AddScoped<BusinessOperationalProfileChangeDetector>();
+builder.Services.AddScoped<BusinessOperationalProfileEventFactory>();
+
 builder.Services.AddScoped<IRuleRepository, RuleRepository>();
 builder.Services.AddScoped<RuleService>();
 

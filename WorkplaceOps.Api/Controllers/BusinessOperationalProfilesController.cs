@@ -56,4 +56,26 @@ public class BusinessOperationalProfilesController : ControllerBase
 
         return Ok(businessOperationalProfile);
     }
+
+    // PUT: api/businessOperationalProfiles/business/{businessId}
+    [HttpPut("business/{businessId:guid}")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> UpdateBusinessOperationalProfile(
+    Guid businessId,
+    UpdateBusinessOperationalProfileRequest request)
+    {
+        try
+        {
+            var profile = await _businessOperationalProfileService
+                .UpdateBusinessOperationalProfileAsync(businessId, request);
+
+            return Ok(profile);
+        }
+        catch (KeyNotFoundException exception)
+        {
+            return NotFound(new { message = exception.Message });
+        }
+    }
 }

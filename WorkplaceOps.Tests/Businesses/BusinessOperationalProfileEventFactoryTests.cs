@@ -158,5 +158,42 @@ public class BusinessOperationalProfileEventFactoryTests
             );
         });
     }
+
+    [Theory]
+    [InlineData(null, "Technology")]
+    [InlineData("Technology", null)]
+    public void CreateEvents_WhenIndustryChanges_CreatesExpectedPayload(
+    string? previousIndustry,
+    string? newIndustry)
+    {
+        var existingProfile = new BusinessOperationalProfile
+        {
+            BusinessId = Guid.NewGuid(),
+            Industry = previousIndustry,
+            LocationCount = 2
+        };
+
+        var request = new UpdateBusinessOperationalProfileRequest
+        {
+            Industry = newIndustry,
+            LocationCount = 2
+        };
+
+        var events = _eventFactory.CreateEvents(existingProfile, request);
+
+        var businessEvent = Assert.Single(events);
+
+        Assert.Equal(BusinessEventType.IndustryChanged, businessEvent.EventType);
+
+        Assert.NotNull(businessEvent.EventData);
+
+        using var document = JsonDocument.Parse(businessEvent.EventData);
+
+        Assert.Equal(previousIndustry,
+            document.RootElement.GetProperty("previousValue").GetString());
+
+        Assert.Equal(newIndustry,
+            document.RootElement.GetProperty("newValue").GetString());
+    }
 }
 
