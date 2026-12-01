@@ -4,7 +4,7 @@ WorkplaceOps is an early-stage, full-stack workplace operations platform focused
 
 The long-term product vision is a traceable flow from **business profile → business event → rule evaluation → obligations and actions → tasks → evidence and audit history**.
 
-> **Project status (November 2026):** Active development; not production-ready. Business management, operational profiles, persisted rules and conditions, deterministic rule evaluation, human-readable evaluation explanations, and the Business Event domain model with its SQL Server schema are implemented. Basic applicability and detailed explanations are available through separate REST API endpoints, but not yet through the React UI. Sprint 2 implementation is complete (OWPS-14 and OWPS-15); the next planned story is OWPS-16 (record operational profile changes).
+> **Project status (December 2026):** Active development; not production-ready. Business management, operational profiles, persisted rules and conditions, deterministic rule evaluation, human-readable evaluation explanations, and automatic recording of relevant operational profile changes as persistent Business Events are implemented. Rule evaluation, explanations, and profile updates are available through REST API endpoints; the corresponding new features are not yet integrated into the React UI. Sprint 2 implementation is complete, and Sprint 3 is underway: OWPS-16 is implemented; OWPS-17 (trigger rule evaluation from Business Event) is next.
 
 ---
 
@@ -27,7 +27,7 @@ A business can have an associated operational profile containing:
 - **HasRemoteEmployees** (Boolean)
 - **HasUnionizedEmployees** (Boolean)
 
-Profiles can be created, retrieved, and displayed through the API and React client.
+Profiles can be created and retrieved through the API and displayed through the React client. Existing profiles can also be updated through the PUT API endpoint introduced in OWPS-16; the React client does not yet expose that update workflow.
 
 ### Regulatory Rules and Conditions
 
@@ -153,7 +153,7 @@ The initial event types correspond to fields supported by the existing Rules Eng
 | `RemoteEmployeesStatusChanged` | 4 |
 | `UnionizedEmployeesStatusChanged` | 5 |
 
-**Example event payload** for an employee-count change:
+**Illustrative domain-model payload** for an employee-count change (OWPS-15 example, not an implemented employee-count recording workflow):
 
 ```json
 {
@@ -172,15 +172,66 @@ The payload is intentionally flexible; JSON validity, event-specific payload sch
 - Migration `20261130042929_AddBusinessEvents` creates the `BusinessEvents` table with its primary key, required foreign key to `Businesses.Id`, and index on `BusinessId`.
 - The migration was successfully applied to the local SQL Server database, and the EF Core migration list confirmed it was applied.
 
-This completes the domain model and database foundation. Event insertion and retrieval workflows, automatic event recording, event APIs, downstream processing, and persistent audit-trail functionality are not yet implemented or verified end to end.
+This completes the domain model and database foundation. OWPS-16 builds on it to record operational profile changes. Dedicated event retrieval APIs, downstream rule evaluation, and comprehensive audit-trail functionality remain planned.
+
+---
+
+### Automatic Operational Profile Change Recording — OWPS-16 (Complete)
+
+Existing operational profiles can be updated through `PUT /api/BusinessOperationalProfiles/business/{businessId}`. Relevant changes generate one `BusinessEvent` per changed property, and the updated profile and events are persisted together.
+
+**Change detection and event generation**
+
+| Profile property | Event type |
+| --- | --- |
+| `Industry` | `IndustryChanged` |
+| `LocationCount` | `LocationCountChanged` |
+| `HasRemoteEmployees` | `RemoteEmployeesStatusChanged` |
+| `HasUnionizedEmployees` | `UnionizedEmployeesStatusChanged` |
+
+- `BusinessOperationalProfileChangeDetector` compares the existing profile with the incoming update request.
+- `BusinessOperationalProfileEventFactory` creates events before the profile is modified. Each event has a new GUID, the affected business identifier, its event type, and a UTC occurrence timestamp shared by events generated during the same update.
+- The generic event construction helper serializes previous and new values using `System.Text.Json`, preserving JSON string, number, Boolean, and null values.
+- `BusinessOperationalProfileService.UpdateBusinessOperationalProfileAsync()` returns the existing profile without saving when no relevant changes are detected.
+- `BusinessOperationalProfileRepository.UpdateWithEventsAsync()` attaches the detached profile, marks the four operational properties as modified, adds the events, and calls `SaveChangesAsync()` once. With EF Core's default SQL Server transaction behavior, the profile update and event inserts are committed together or fail together.
+
+**Update request example** (all operational fields should be supplied):
+
+```json
+{
+  "industry": "Technology",
+  "locationCount": 5,
+  "hasRemoteEmployees": true,
+  "hasUnionizedEmployees": false
+}
+```
+
+For a location-count change from 2 to 5, the generated event has type `LocationCountChanged` (3) and the following payload:
+
+```json
+{
+  "previousValue": 2,
+  "newValue": 5
+}
+```
+
+This consistent payload format is used for all four implemented operational profile event types. The business identifier comes from the route; the existing profile identifier, business identifier, and creation timestamp are preserved. The request validates the industry length (maximum 200 characters) and location count (1–10,000).
+
+**Current behavior and limitations**
+
+- Industry comparison is case-insensitive. Capitalization-only updates are no-ops; capitalization can still be saved alongside another relevant change. Whitespace and empty-string normalization are not implemented.
+- Profile creation and employee-count changes do not generate events through this update workflow.
+- The PUT operation is a full-profile update, not a partial PATCH; omitted Boolean values default to false.
+- Optimistic concurrency control is not implemented. Simultaneous updates can overwrite changes and produce event history based on stale previous values.
+- Automatic rule evaluation from events (OWPS-17), dedicated event-history APIs, frontend update integration, and automated database integration tests remain outstanding.
 
 ---
 
 ## Automated Tests
 
-`WorkplaceOps.Tests` uses **xUnit** to test rule evaluation and the Business Event domain model independently from the API, frontend, and database.
+`WorkplaceOps.Tests` uses **xUnit** to test rule evaluation, the Business Event domain model, operational profile change detection, and event generation independently from the API, frontend, and database.
 
-The current test suite includes **48 passing test cases** (last verified during local development in November 2026), covering:
+The current test suite includes **70 passing test cases** (reported during local development on December 1, 2026), covering:
 
 - Employee count and location count comparisons
 - Remote and unionized employee Boolean comparisons
@@ -196,6 +247,8 @@ The current test suite includes **48 passing test cases** (last verified during 
 - Business Event property assignment and business reference
 - JSON payload parsing and expected employee-count values
 - In-memory one-to-many business/event relationship
+- Operational profile change detection (15 cases): unchanged profiles, individual and simultaneous property changes, case-insensitive industry comparisons, and nullable industry transitions
+- Event Factory behavior (7 cases): no-op updates, event identity and type, shared UTC timestamps, unique identifiers, and typed JSON payloads including nullable industry and Boolean transitions
 
 Run the tests from the repository root:
 
@@ -203,7 +256,7 @@ Run the tests from the repository root:
 dotnet test .\WorkplaceOps.Tests\WorkplaceOps.Tests.csproj
 ```
 
-The test count is a development snapshot, not a claim of complete application or integration-test coverage. The three Business Event tests verify in-memory domain behavior and an example JSON payload; they do not exercise EF Core persistence or enforce payload validation.
+The test count is a development snapshot, not a claim of complete application or integration-test coverage. The three OWPS-15 domain tests and 22 OWPS-16 change-detection and Event Factory tests verify in-memory behavior. They do not exercise EF Core persistence, transaction rollback, or the HTTP pipeline. Those behaviors were checked separately through manual development scenarios.
 
 ### Manual API Verification
 
@@ -228,6 +281,22 @@ The OWPS-14 explanation endpoint was subsequently verified through seven manual 
 | Original OWPS-13 evaluation endpoint | 200 OK — original applicability-only response preserved |
 
 These are **manual API smoke tests**, not automated integration tests.
+
+### Operational Profile Update and Event Persistence — Manual Verification
+
+OWPS-16 was manually exercised through Swagger and SQL Server Management Studio (SSMS) on December 1, 2026. The first two requests produced five historical events for a development business: one location-count change (2 to 5), followed by four simultaneous property changes. The original event was retained and the four newer events shared the same occurrence timestamp.
+
+| Scenario | Reported result |
+| --- | --- |
+| Single location-count change | HTTP 200; one persisted event with correct previous/new values; profile updated |
+| Four simultaneous property changes | HTTP 200; four additional events, distinct IDs and shared timestamp; five historical events retained |
+| Unchanged profile | Event count remained five |
+| Capitalization-only industry change | Event count remained five |
+| Nonexistent operational profile | HTTP 404 |
+| Invalid location count | HTTP 400 |
+| Deliberately rejected event insert | Reported successful failure-path check: profile and event history remained consistent |
+
+The failure-path scenario used a temporary SQL Server check constraint to reject a specific event insert. The constraint is for local testing only and is not part of the committed schema; it must be removed after testing. These are manual checks, not automated integration tests. The rollback scenario confirms reported final-state consistency, not the exact SQL statement execution order.
 
 ### Dependency Security Maintenance
 
@@ -258,7 +327,7 @@ WorkplaceOps.Client (React + Vite)
 WorkplaceOps.Api (ASP.NET Core)
               |
               v
-WorkplaceOps.Application (services, use cases, rule evaluation)
+WorkplaceOps.Application (services, rule evaluation, event generation)
          |                             |
          v                             v
 WorkplaceOps.Domain              Repository interfaces
@@ -289,7 +358,7 @@ WorkplaceOps/
 | Project | Responsibility |
 | --- | --- |
 | `WorkplaceOps.Domain` | Business, operational-profile, rule, rule-condition, and business-event models and enums |
-| `WorkplaceOps.Application` | Application services, request models, repository contracts, `RuleEvaluator`, and structured evaluation result records |
+| `WorkplaceOps.Application` | Application services, request models, repository contracts, `RuleEvaluator`, structured evaluation results, profile change detector, and Event Factory |
 | `WorkplaceOps.Infrastructure` | EF Core `AppDbContext`, SQL Server repositories, and database migrations |
 | `WorkplaceOps.Api` | REST controllers, dependency injection, Swagger/OpenAPI configuration |
 | `WorkplaceOps.Client` | React interface for businesses and operational profiles |
@@ -316,6 +385,7 @@ These endpoints are implemented:
 | `GET` | `/api/Businesses/{id}` | Retrieve a business |
 | `POST` | `/api/BusinessOperationalProfiles` | Create a profile |
 | `GET` | `/api/BusinessOperationalProfiles/business/{businessId}` | Retrieve a profile by business |
+| `PUT` | `/api/BusinessOperationalProfiles/business/{businessId}` | Update a profile and atomically persist relevant change events |
 | `POST` | `/api/Rules` | Create a rule |
 | `GET` | `/api/Rules` | List rules |
 | `GET` | `/api/Rules/{id}` | Retrieve a rule, including conditions |
@@ -325,7 +395,7 @@ These endpoints are implemented:
 
 Both evaluation endpoints return HTTP 404 with a resource-specific message when the rule or business does not exist. A successfully evaluated non-applicable rule returns HTTP 200.
 
-**Not implemented yet:** React rule-evaluation and explanation interfaces, Business Event API endpoints, persistent evaluation history, and automated API integration tests.
+**Not implemented yet:** React profile-update, rule-evaluation and explanation interfaces, dedicated Business Event retrieval endpoints, automatic event-triggered rule evaluation, persistent evaluation history, and automated API integration tests.
 
 ---
 
@@ -414,22 +484,24 @@ Review generated migrations before applying them.
 
 Both planned Sprint 2 stories are implemented. Sprint closure is managed separately in Jira.
 
-### Business Events — Next Steps
+### Sprint 3 — Business Events
 
-- **OWPS-16 — Record Operational Profile changes:** Next planned story
-- **OWPS-17 — Trigger Rule evaluation from Business Event:** Planned
+- **OWPS-16 — Record Operational Profile changes:** Complete — relevant change detection, typed event generation, transactional persistence, PUT endpoint, automated unit tests, and manual SQL Server verification
+- **OWPS-17 — Trigger Rule evaluation from Business Event:** Next planned story
+
+Sprint 3 remains underway; formal story and sprint status are managed in Jira.
 
 ### Broader Platform
 
 Planned capabilities include:
 
-- Automatic business event recording and event-driven operational-impact determination
+- Event-triggered rule evaluation and operational-impact determination
 - Obligations, actions, workflows, and task assignment
 - Evidence collection and audit trails
 - Threshold monitoring
 - Authentication, authorization, and tenant isolation
 - Notifications and background processing
-- Additional validation and integration tests
+- Optimistic concurrency control, additional validation, and automated integration tests
 - Security hardening, CI/CD, production configuration, and deployment
 
 These features remain on the roadmap and are **not** represented as currently implemented.
