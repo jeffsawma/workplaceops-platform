@@ -52,11 +52,11 @@ public class BusinessEventTests
         {
             EventType = BusinessEventType.EmployeeCountChanged,
             EventData = """
-            {
-                "previousEmployeeCount": 19,
-                "newEmployeeCount": 25
-            }
-            """
+                {
+                    "previousEmployeeCount": 19,
+                    "newEmployeeCount": 25
+                }
+                """
         };
 
         Assert.NotNull(businessEvent.EventData);

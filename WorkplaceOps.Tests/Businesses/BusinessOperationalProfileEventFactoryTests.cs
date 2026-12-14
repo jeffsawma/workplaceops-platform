@@ -113,8 +113,8 @@ public class BusinessOperationalProfileEventFactoryTests
     [InlineData(false, true)]
     [InlineData(true, false)]
     public void CreateEvents_WhenEmployeeStatusesChange_CreatesExpectedPayloads(
-    bool previousStatus,
-    bool newStatus)
+        bool previousStatus,
+        bool newStatus)
     {
         var existingProfile = new BusinessOperationalProfile
         {
@@ -163,8 +163,8 @@ public class BusinessOperationalProfileEventFactoryTests
     [InlineData(null, "Technology")]
     [InlineData("Technology", null)]
     public void CreateEvents_WhenIndustryChanges_CreatesExpectedPayload(
-    string? previousIndustry,
-    string? newIndustry)
+        string? previousIndustry,
+        string? newIndustry)
     {
         var existingProfile = new BusinessOperationalProfile
         {

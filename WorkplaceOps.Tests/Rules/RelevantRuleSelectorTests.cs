@@ -71,15 +71,15 @@ public class RelevantRuleSelectorTests
     // Passing
     [Theory]
     [InlineData(BusinessEventType.EmployeeCountChanged,
-    RuleConditionField.EmployeeCount)]
+        RuleConditionField.EmployeeCount)]
     [InlineData(BusinessEventType.IndustryChanged,
-    RuleConditionField.Industry)]
+        RuleConditionField.Industry)]
     [InlineData(BusinessEventType.LocationCountChanged,
-    RuleConditionField.LocationCount)]
+        RuleConditionField.LocationCount)]
     [InlineData(BusinessEventType.RemoteEmployeesStatusChanged,
-    RuleConditionField.HasRemoteEmployees)]
+        RuleConditionField.HasRemoteEmployees)]
     [InlineData(BusinessEventType.UnionizedEmployeesStatusChanged,
-    RuleConditionField.HasUnionizedEmployees)]
+        RuleConditionField.HasUnionizedEmployees)]
     public void SelectRelevantRules_WhenEventTypeMapsToField_ReturnsMatchingRule(
         BusinessEventType eventType,
         RuleConditionField field)
@@ -149,31 +149,31 @@ public class RelevantRuleSelectorTests
             Conditions =
             [
                 new RuleCondition
-            {
-                Field = RuleConditionField.Industry
-            },
-            new RuleCondition
-            {
-                Field = RuleConditionField.LocationCount
-            }
+                {
+                    Field = RuleConditionField.Industry
+                },
+                new RuleCondition
+                {
+                    Field = RuleConditionField.LocationCount
+                }
             ]
         };
 
         var events = new List<BusinessEvent>
-    {
-        new()
         {
-            EventType = BusinessEventType.IndustryChanged
-        },
-        new()
-        {
-            EventType = BusinessEventType.LocationCountChanged
-        },
-        new()
-        {
-            EventType = BusinessEventType.LocationCountChanged
-        }
-    };
+            new()
+            {
+                EventType = BusinessEventType.IndustryChanged
+            },
+            new()
+            {
+                EventType = BusinessEventType.LocationCountChanged
+            },
+            new()
+            {
+                EventType = BusinessEventType.LocationCountChanged
+            }
+        };
 
         var relevantRules = _selector.SelectRelevantRules(
             [rule],
@@ -193,9 +193,9 @@ public class RelevantRuleSelectorTests
             Conditions =
             [
                 new RuleCondition
-            {
-                Field = RuleConditionField.Industry
-            }
+                {
+                    Field = RuleConditionField.Industry
+                }
             ]
         };
 
@@ -206,9 +206,9 @@ public class RelevantRuleSelectorTests
             Conditions =
             [
                 new RuleCondition
-            {
-                Field = RuleConditionField.LocationCount
-            }
+                {
+                    Field = RuleConditionField.LocationCount
+                }
             ]
         };
 
@@ -219,23 +219,23 @@ public class RelevantRuleSelectorTests
             Conditions =
             [
                 new RuleCondition
-            {
-                Field = RuleConditionField.EmployeeCount
-            }
+                {
+                    Field = RuleConditionField.EmployeeCount
+                }
             ]
         };
 
         var events = new List<BusinessEvent>
-    {
-        new()
         {
-            EventType = BusinessEventType.IndustryChanged
-        },
-        new()
-        {
-            EventType = BusinessEventType.LocationCountChanged
-        }
-    };
+            new()
+            {
+                EventType = BusinessEventType.IndustryChanged
+            },
+            new()
+            {
+                EventType = BusinessEventType.LocationCountChanged
+            }
+        };
 
         var relevantRules = _selector.SelectRelevantRules(
             [industryRule, locationRule, employeeRule],
@@ -253,7 +253,7 @@ public class RelevantRuleSelectorTests
     [InlineData(0)]
     [InlineData(999)]
     public void SelectRelevantRules_WhenEventTypeIsUnsupported_ReturnsNoRules(
-    int eventType)
+        int eventType)
     {
         var rule = new Rule
         {
@@ -261,9 +261,9 @@ public class RelevantRuleSelectorTests
             Conditions =
             [
                 new RuleCondition
-            {
-                Field = RuleConditionField.EmployeeCount
-            }
+                {
+                    Field = RuleConditionField.EmployeeCount
+                }
             ]
         };
 
@@ -289,9 +289,9 @@ public class RelevantRuleSelectorTests
             Conditions =
             [
                 new RuleCondition
-            {
-                Field = RuleConditionField.Industry
-            }
+                {
+                    Field = RuleConditionField.Industry
+                }
             ]
         };
 

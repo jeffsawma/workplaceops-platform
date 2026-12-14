@@ -463,9 +463,9 @@ public class RuleEvaluatorTests
     [InlineData(RuleConditionOperator.LessThanOrEqual, 20, true)]
     [InlineData(RuleConditionOperator.LessThanOrEqual, 21, false)]
     public void Evaluate_ReturnsExpectedResult_ForIntegerOperators(
-    RuleConditionOperator conditionOperator,
-    int employeeCount,
-    bool expectedResult)
+        RuleConditionOperator conditionOperator,
+        int employeeCount,
+        bool expectedResult)
     {
         var evaluator = new RuleEvaluator();
 
@@ -475,11 +475,11 @@ public class RuleEvaluatorTests
             Conditions =
             [
                 new RuleCondition
-            {
-                Field = RuleConditionField.EmployeeCount,
-                Operator = conditionOperator,
-                ComparisonValue = "20"
-            }
+                {
+                    Field = RuleConditionField.EmployeeCount,
+                    Operator = conditionOperator,
+                    ComparisonValue = "20"
+                }
             ]
         };
 

@@ -103,8 +103,8 @@ public class BusinessOperationalProfileChangeDetectorTests
     [InlineData(false, true)]
     [InlineData(true, false)]
     public void DetectChanges_WhenRemoteEmployeesStatusChanges_ReturnsRemoteEmployeesStatusChanged(
-    bool previousStatus,
-    bool newStatus)
+        bool previousStatus,
+        bool newStatus)
     {
         var existingProfile = new BusinessOperationalProfile
         {
@@ -133,8 +133,8 @@ public class BusinessOperationalProfileChangeDetectorTests
     [InlineData(false, true)]
     [InlineData(true, false)]
     public void DetectChanges_WhenUnionizedEmployeesStatusChanges_ReturnsUnionizedEmployeesStatusChanged(
-    bool previousStatus,
-    bool newStatus)
+        bool previousStatus,
+        bool newStatus)
     {
         var existingProfile = new BusinessOperationalProfile
         {
@@ -199,8 +199,8 @@ public class BusinessOperationalProfileChangeDetectorTests
     [InlineData("Technology", "TECHNOLOGY")]
     [InlineData("retail", "Retail")]
     public void DetectChanges_WhenOnlyIndustryCapitalizationChanges_ReturnsNoChanges(
-    string previousIndustry,
-    string newIndustry)
+        string previousIndustry,
+        string newIndustry)
     {
         var existingProfile = new BusinessOperationalProfile
         {
@@ -224,8 +224,8 @@ public class BusinessOperationalProfileChangeDetectorTests
     [InlineData(null, "Technology")]
     [InlineData("Technology", null)]
     public void DetectChanges_WhenIndustryTransitionsBetweenNullAndValue_ReturnsIndustryChanged(
-    string? previousIndustry,
-    string? newIndustry)
+        string? previousIndustry,
+        string? newIndustry)
     {
         var existingProfile = new BusinessOperationalProfile
         {
