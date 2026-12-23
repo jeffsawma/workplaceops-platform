@@ -1,4 +1,5 @@
 ﻿using WorkplaceOps.Domain.Businesses;
+using WorkplaceOps.Application.Rules;
 
 namespace WorkplaceOps.Application.Businesses;
 
@@ -7,17 +8,21 @@ public class BusinessOperationalProfileService
     private readonly IBusinessOperationalProfileRepository _businessOperationalProfileRepository;
     private readonly IBusinessRepository _businessRepository;
     private readonly BusinessOperationalProfileEventFactory _eventFactory;
+    private readonly BusinessEventRuleEvaluator _businessEventRuleEvaluator;
 
     public BusinessOperationalProfileService(
         IBusinessOperationalProfileRepository businessOperationalProfileRepository,
         IBusinessRepository businessRepository,
-        BusinessOperationalProfileEventFactory eventFactory)
+        BusinessOperationalProfileEventFactory eventFactory,
+        BusinessEventRuleEvaluator businessEventRuleEvaluator)
     {
         _businessOperationalProfileRepository = businessOperationalProfileRepository;
 
         _businessRepository = businessRepository;
 
         _eventFactory = eventFactory;
+
+        _businessEventRuleEvaluator = businessEventRuleEvaluator;
     }
 
     public async Task<BusinessOperationalProfile> CreateBusinessOperationalProfileAsync(
@@ -61,7 +66,7 @@ public class BusinessOperationalProfileService
         return await _businessOperationalProfileRepository.GetByBusinessIdAsync(businessId);
     }
 
-    public async Task<BusinessOperationalProfile> UpdateBusinessOperationalProfileAsync(
+    public async Task<BusinessOperationalProfileUpdateResult> UpdateBusinessOperationalProfileAsync(
     Guid businessId,
     UpdateBusinessOperationalProfileRequest request)
     {
@@ -78,7 +83,10 @@ public class BusinessOperationalProfileService
 
         if (events.Count == 0)
         {
-            return profile;
+            return new BusinessOperationalProfileUpdateResult(
+                profile,
+                RuleEvaluationStatus.NotRequired,
+                []);
         }
 
         profile.Industry = request.Industry;
@@ -89,6 +97,23 @@ public class BusinessOperationalProfileService
         await _businessOperationalProfileRepository
             .UpdateWithEventsAsync(profile, events);
 
-        return profile;
+        try
+        {
+            var evaluations = await _businessEventRuleEvaluator
+                .EvaluateEventsAsync(businessId, events);
+
+            return new BusinessOperationalProfileUpdateResult(
+                profile,
+                RuleEvaluationStatus.Completed,
+                evaluations);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            return new BusinessOperationalProfileUpdateResult(
+                profile,
+                RuleEvaluationStatus.Failed,
+                [],
+                exception);
+        }
     }
 }

@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using WorkplaceOps.Application.Businesses;
+using WorkplaceOps.Application.Rules;
 
 namespace WorkplaceOps.Api.Controllers;
 
@@ -8,10 +9,14 @@ namespace WorkplaceOps.Api.Controllers;
 public class BusinessOperationalProfilesController : ControllerBase
 {
     private readonly BusinessOperationalProfileService _businessOperationalProfileService;
+    private readonly ILogger<BusinessOperationalProfilesController> _logger;
 
-    public BusinessOperationalProfilesController(BusinessOperationalProfileService businessOperationalProfileService)
+    public BusinessOperationalProfilesController(
+        BusinessOperationalProfileService businessOperationalProfileService,
+        ILogger<BusinessOperationalProfilesController> logger)
     {
         _businessOperationalProfileService = businessOperationalProfileService;
+        _logger = logger;
     }
 
     // POST: api/businessOperationalProfiles
@@ -68,10 +73,37 @@ public class BusinessOperationalProfilesController : ControllerBase
     {
         try
         {
-            var profile = await _businessOperationalProfileService
+            var result = await _businessOperationalProfileService
                 .UpdateBusinessOperationalProfileAsync(businessId, request);
 
-            return Ok(profile);
+            Response.Headers["X-Rule-Evaluation-Status"] =
+                result.EvaluationStatus.ToString();
+
+            if (result.EvaluationStatus == RuleEvaluationStatus.Failed)
+            {
+                _logger.LogError(
+                    result.EvaluationException,
+                    "Rule evaluation failed for business {BusinessId} after saving the operational profile.",
+                    businessId);
+            }
+            else if (result.EvaluationStatus == RuleEvaluationStatus.Completed)
+            {
+                _logger.LogInformation(
+                    "Evaluated {RuleCount} rules for business {BusinessId}.",
+                    result.RuleEvaluations.Count,
+                    businessId);
+
+                foreach (var evaluation in result.RuleEvaluations)
+                {
+                    _logger.LogInformation(
+                        "Rule {RuleId} for business {BusinessId} returned {Applicability}.",
+                        evaluation.RuleId,
+                        businessId,
+                        evaluation.EvaluationResult.Applicability);
+                }
+            }
+
+            return Ok(result.Profile);
         }
         catch (KeyNotFoundException exception)
         {

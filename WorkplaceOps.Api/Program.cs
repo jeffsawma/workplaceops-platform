@@ -29,7 +29,8 @@ builder.Services.AddScoped<IRuleRepository, RuleRepository>();
 builder.Services.AddScoped<RuleService>();
 
 builder.Services.AddScoped<RuleEvaluator>();
-
+builder.Services.AddScoped<RelevantRuleSelector>();
+builder.Services.AddScoped<BusinessEventRuleEvaluator>();
 
 builder.Services.AddControllers();
 
