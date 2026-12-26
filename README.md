@@ -441,6 +441,7 @@ WorkplaceOps/
 - **Database:** Microsoft SQL Server, SQL, EF Core migrations
 - **Testing:** xUnit, Microsoft.NET.Test.Sdk, coverlet collector
 - **Development:** Visual Studio, Git/GitHub, PowerShell, Swagger/OpenAPI, npm
+- **Project management:** Jira
 
 ---
 
@@ -534,6 +535,36 @@ dotnet ef migrations list --project .\WorkplaceOps.Infrastructure --startup-proj
 ```
 
 Review generated migrations before applying them.
+
+---
+
+## Project Management & Development Workflow
+
+WorkplaceOps follows an iterative, Scrum-inspired development approach. Jira is used to organize the product backlog, plan sprints, define user stories and acceptance criteria, and track implementation progress.
+
+| Tool | Purpose |
+| --- | --- |
+| Jira — WorkplaceOps (`OWPS`) | Backlog, sprint planning, user stories, acceptance criteria, and progress tracking |
+| Git and GitHub | Version control, incremental commits, and source-code history |
+| xUnit, Swagger, and SSMS | Automated tests and manual feature verification |
+
+Development is organized around individual Jira work items:
+
+1. Define the user story and its acceptance criteria.
+2. Implement the feature incrementally, using test-driven development (TDD) where appropriate.
+3. Build the solution and run automated regression tests.
+4. Verify API and database behavior manually where relevant.
+5. Commit the changes with the corresponding Jira work item key, update documentation, and close the work item after its acceptance criteria are met.
+
+Git commit messages include the relevant Jira key to maintain traceability between planned work and implementation. For example:
+
+```text
+Feat: integrate automatic event-triggered rule evaluation (OWPS-17)
+Test: cover operational profile rule evaluation workflow (OWPS-17)
+Docs: finalize event-triggered rule evaluation documentation (OWPS-17)
+```
+
+The Jira workspace remains separate from the public repository. A direct Jira–GitHub integration is planned to automate development-activity linking; the existing commit naming convention already establishes a consistent reference to each work item.
 
 ---
 
