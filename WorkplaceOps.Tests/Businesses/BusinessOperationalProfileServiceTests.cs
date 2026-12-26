@@ -132,4 +132,186 @@ public class BusinessOperationalProfileServiceTests
 
         Assert.Equal(1, _rules.GetAllCount);
     }
+
+    private static RuleCondition CreateIndustryCondition()
+    {
+        return new RuleCondition
+        {
+            Field = RuleConditionField.Industry,
+            Operator = RuleConditionOperator.Equal,
+            ComparisonValue = "Technology"
+        };
+    }
+
+    [Fact]
+    public async Task Update_TwoChangesAffectOneRule_EvaluateItOnce()
+    {
+        // Arrange
+        await SeedProfileAsync(2);
+
+        var rule = CreateRule(
+            CreateLocationCondition(),
+            CreateIndustryCondition());
+
+        await _rules.AddAsync(rule);
+
+        // Act
+        var result = await _service
+            .UpdateBusinessOperationalProfileAsync(
+                _businessId,
+                CreateRequest(5, "Retail"));
+
+        // Assert
+        Assert.Equal(
+        RuleEvaluationStatus.Completed,
+        result.EvaluationStatus);
+
+        Assert.Equal(2, _profiles.SavedEvents.Count);
+
+        Assert.Equal(1, _profiles.UpdateCount);
+
+        Assert.Equal(1, _rules.GetAllCount);
+
+        var evaluation = Assert.Single(result.RuleEvaluations);
+
+        Assert.Equal(rule.Id, evaluation.RuleId);
+
+        Assert.Equal(
+            RuleApplicability.NotApplicable,
+            evaluation.EvaluationResult.Applicability);
+    }
+
+    [Fact]
+    public async Task Update_NoRelevantRules_CompletesWithEmptyResults()
+    {
+        // Arrange
+        await SeedProfileAsync(2);
+
+        // No relevant rules for the changes being made, so we don't add any rules to the repository
+        var rule = CreateRule(CreateIndustryCondition());
+
+        await _rules.AddAsync(rule);
+
+        // Act
+        var result = await _service
+            .UpdateBusinessOperationalProfileAsync(
+                _businessId,
+                CreateRequest(5)); // 5 is a relevant change and here it is for UnionizedEmployees, but the rule is only for Industry, so it should not be evaluated
+
+        // Assert
+        Assert.Equal(
+            RuleEvaluationStatus.Completed,
+            result.EvaluationStatus);
+
+        Assert.Empty(result.RuleEvaluations);
+
+        Assert.Single(_profiles.SavedEvents);
+
+        Assert.Equal(1, _rules.GetAllCount);
+    }
+
+    [Fact]
+    public async Task Update_UnchangedProfile_SkipsSaveAndEvaluation()
+    {
+        // Arrange
+        await SeedProfileAsync(2);
+
+        // Act
+        var result = await _service
+            .UpdateBusinessOperationalProfileAsync(
+                _businessId,
+                CreateRequest(2));
+
+        // Assert
+        Assert.Equal(
+            RuleEvaluationStatus.NotRequired,
+            result.EvaluationStatus);
+
+        Assert.Empty(result.RuleEvaluations);
+
+        Assert.Empty(_profiles.SavedEvents);
+
+        Assert.Equal(0, _profiles.UpdateCount);
+
+        Assert.Equal(0, _rules.GetAllCount);
+    }
+
+    [Fact]
+    public async Task Update_MissingProfile_ThrowsException()
+    {
+        await Assert.ThrowsAsync<KeyNotFoundException>(() =>
+            _service.UpdateBusinessOperationalProfileAsync(
+                _businessId,
+                CreateRequest(5)));
+
+        Assert.Equal(0, _profiles.UpdateCount);
+        Assert.Equal(0, _rules.GetAllCount);
+        Assert.Empty(_profiles.SavedEvents);
+    }
+
+    [Fact]
+    public async Task Update_SaveFails_SkipsEvaluation()
+    {
+        // Arrange
+        await SeedProfileAsync(2);
+
+        var failure = new InvalidOperationException("Save failed");
+
+        _profiles.SaveFailure = failure;
+
+        // Act
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            _service.UpdateBusinessOperationalProfileAsync(
+                _businessId,
+                CreateRequest(5)));
+
+        // Assert
+        Assert.Same(failure, exception);
+
+        Assert.Equal(1, _profiles.UpdateCount);
+        Assert.Equal(0, _rules.GetAllCount);
+
+        Assert.Empty(_profiles.SavedEvents);
+
+        var savedProfile = await _profiles
+            .GetByBusinessIdAsync(_businessId);
+
+        Assert.Equal(2, savedProfile?.LocationCount);
+    }
+
+    [Fact]
+    public async Task Update_EvaluationFails_PreservesSavedChange()
+    {
+        // Arrange
+        await SeedProfileAsync(2);
+
+        var failure = new InvalidOperationException(
+            "Rule retrieval failed");
+
+        _rules.ReadFailure = failure;
+
+        // Act
+        var result = await _service
+            .UpdateBusinessOperationalProfileAsync(
+                _businessId,
+                CreateRequest(5));
+
+        // Assert
+        Assert.Equal(
+            RuleEvaluationStatus.Failed,
+            result.EvaluationStatus);
+
+        Assert.Same(failure, result.EvaluationException);
+
+        Assert.Equal(1, _profiles.UpdateCount);
+        Assert.Equal(1, _rules.GetAllCount);
+
+        Assert.Empty(result.RuleEvaluations);
+        Assert.Single(_profiles.SavedEvents);
+
+        var savedProfile = await _profiles
+            .GetByBusinessIdAsync(_businessId);
+
+        Assert.Equal(5, savedProfile?.LocationCount);
+    }
 }
